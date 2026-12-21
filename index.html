@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Robust Zero-shot Video Editing via Relevant Spatial Guidance (WACV 2027)</title>
+  <meta name="description" content="Relevant Spatial Guidance (RSG): a training-free, zero-shot video editing pipeline with reference-frame self-self attention, top-k feature selection, Feature Merge/Unmerge and Token Placement. WACV 2027.">
+  <meta property="og:title" content="Robust Zero-shot Video Editing via Relevant Spatial Guidance">
+  <meta property="og:description" content="Training-free zero-shot video editing with Relevant Spatial Guidance. WACV 2027.">
+  <meta property="og:image" content="static/images/more_result.jpg">
+  <link rel="icon" href="data:,">
+
+  <link rel="stylesheet" href="static/css/bulma.min.css">
+  <link rel="stylesheet" href="static/css/index.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script defer src="static/js/fontawesome.all.min.js"></script>
+  <script>
+    window.MathJax = { tex: { inlineMath: [['\\(', '\\)']] } };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+  <style>
+    .tab-content { display: none; }
+    .tab-content.is-active { display: block; }
+    .publication-links .button { margin: 0.25rem; }
+    .teaser-video { width: 100%; border-radius: 12px; box-shadow: 0 10px 25px -5px rgb(0 0 0 / 0.15); background: #000; }
+    .figure-img { width: 100%; border-radius: 8px; }
+    .figure-caption { font-size: 0.95rem; color: #64748b; margin-top: 0.5rem; }
+    .module-card { height: 100%; padding: 1.25rem; border-radius: 12px; background: #f8fafc; border: 1px solid #e2e8f0; }
+    .module-card h4 { margin-bottom: 0.5rem !important; }
+    .section-title { margin-bottom: 1.25rem !important; }
+    #results video, #results img { width: 100%; display: block; }
+    pre.bibtex { text-align: left; font-size: 0.85rem; border-radius: 8px; white-space: pre-wrap; }
+    footer.footer { padding: 2rem 1.5rem; }
+    #exp-tabs li a { color: #334155; background: transparent; }
+    #exp-tabs li.is-active a { color: #ffffff !important; background: #1e293b !important; border-color: #1e293b !important; }
+    #exp-tabs li:not(.is-active) a:hover { background: #e2e8f0; }
+  </style>
+</head>
+<body>
+<main id="main-content">
+
+<!-- Title -->
+<section class="hero">
+  <div class="hero-body" style="padding-bottom: 1rem;">
+    <div class="container is-max-desktop has-text-centered">
+      <h1 class="title is-1 publication-title">Robust Zero-shot Video Editing via Relevant Spatial Guidance</h1>
+      <p class="is-size-5" style="margin-top: 1rem;">
+        Ren-Jie Lu<sup>1</sup>, &nbsp;Zong-Yi Chen<sup>2</sup>, &nbsp;Chih-Yuan Yao<sup>2</sup>, &nbsp;Hung-Kuo Chu<sup>1</sup>
+      </p>
+      <p class="is-size-6" style="margin-top: 0.25rem;">
+        <sup>1</sup>National Tsing Hua University &nbsp;&nbsp;
+        <sup>2</sup>National Taiwan University of Science and Technology
+      </p>
+      <p class="is-size-5 has-text-weight-semibold" style="margin-top: 0.5rem;">WACV 2027</p>
+      <div class="publication-links" style="margin-top: 1rem;">
+        <a class="button is-dark is-rounded" href="static/pdf/RSG_WACV2027.pdf" target="_blank" rel="noopener">
+          <span class="icon"><i class="fas fa-file-pdf"></i></span><span>Paper</span>
+        </a>
+        <a class="button is-dark is-rounded" href="#video">
+          <span class="icon"><i class="fab fa-youtube"></i></span><span>Video</span>
+        </a>
+        <a class="button is-dark is-rounded" href="#results">
+          <span class="icon"><i class="fas fa-film"></i></span><span>Results</span>
+        </a>
+        <a class="button is-dark is-rounded" href="#bibtex">
+          <span class="icon"><i class="fas fa-quote-right"></i></span><span>BibTeX</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Presentation video -->
+<section class="hero" id="video">
+  <div class="hero-body" style="padding-top: 0.5rem;">
+    <div class="container is-max-desktop">
+      <video class="teaser-video" controls preload="metadata" playsinline poster="static/images/video_poster.jpg">
+        <source src="static/videos/RSG.mp4" type="video/mp4">
+      </video>
+    </div>
+  </div>
+</section>
+
+<!-- Abstract -->
+<section class="section hero is-light">
+  <div class="container is-max-desktop">
+    <div class="columns is-centered has-text-centered">
+      <div class="column is-four-fifths">
+        <h2 class="title is-3 section-title">Abstract</h2>
+        <div class="content has-text-justified">
+          <p>While pretrained image diffusion models offer a zero-shot alternative to computationally expensive video models, maintaining spatial stability and temporal consistency remains a significant challenge. We identify that unstable latent representations in early denoising steps weaken frame correspondence, while redundant features in self-attention mechanisms degrade visual quality. To address these issues, we propose a robust zero-shot video editing pipeline that enhances spatial modeling and temporal alignment. First, we introduce Relevant Spatial Guidance, which anchors edited content to the source structure via reference-frame self-self attention and top-<i>k</i> feature selection to filter irrelevant tokens and improve style/prompt alignment. Second, we implement a dual-level synchronization method: Feature Merge/Unmerge ensures intra-chunk temporal smoothness, while a Token Placement strategy propagates features across chunk boundaries to maintain consistency in long sequences. Extensive experiments on DAVIS and a custom dataset recorded with CARLA show that our method achieves the best spatial alignment and comparable temporal consistency among existing approaches.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Method -->
+<section class="section" id="method">
+  <div class="container is-max-desktop">
+    <h2 class="title is-3 has-text-centered section-title">Method</h2>
+    <img class="figure-img" src="static/images/Pipeline.jpg" alt="Overview of the RSG pipeline" loading="lazy">
+    <p class="figure-caption has-text-centered">
+      Overview: (a) Stagger chunking, (b) Token Placement for cross-chunk consistency,
+      (c) Relevant Spatial Guidance for structure preservation, and (d) Feature Merge/Unmerge for intra-chunk smoothness.
+    </p>
+
+    <div class="content has-text-justified" style="margin-top: 1.5rem;">
+      <p>
+        Each frame is first inverted with DDIM, so denoising starts from the source video's latent. Long videos are
+        split into chunks and processed sequentially. Three training-free modules then target three failure modes:
+        structural misalignment, intra-chunk flicker and cross-chunk drift.
+      </p>
+    </div>
+
+    <div class="columns is-multiline" style="margin-top: 0.5rem;">
+      <div class="column is-half">
+        <div class="module-card">
+          <h4 class="title is-5">Relevant Spatial Guidance</h4>
+          <p>
+            Early denoising latents are too noisy for reliable correspondence. Each frame is therefore guided by its own
+            noise-free reference frame. Self-self attention replaces the \(Q^rK^{r\top}\) pairing to keep fine detail:
+          </p>
+          <p class="has-text-centered" style="margin: 0.75rem 0;">
+            \(Q' = \mathrm{Softmax}\left(\frac{Q^r {Q^r}^\top}{\lambda_s\sqrt{d}}\right) Q\)
+          </p>
+          <p>
+            A top-\(k\) selection keeps, for every target token, only the \(k\) most similar tokens in each reference
+            frame, which filters irrelevant features.
+          </p>
+        </div>
+      </div>
+      <div class="column is-half">
+        <div class="module-card">
+          <h4 class="title is-5">Feature Merge/Unmerge</h4>
+          <p>
+            Within a chunk, the enhanced query \(Q'\) selects the most similar cross-frame token pairs. Matched tokens
+            are merged, processed by self-attention, and unmerged back, which suppresses intra-chunk flicker and reduces
+            redundant computation.
+          </p>
+        </div>
+      </div>
+      <div class="column is-half">
+        <div class="module-card">
+          <h4 class="title is-5">Token Placement</h4>
+          <p>
+            Across chunks, a memory bank stores the previous chunk's tokens. Current tokens whose similarity exceeds a
+            threshold are replaced by the stored ones, which carries appearance over chunk boundaries in long videos.
+          </p>
+        </div>
+      </div>
+      <div class="column is-half">
+        <div class="module-card">
+          <h4 class="title is-5">Stagger Chunking</h4>
+          <p>
+            The first chunk takes a random length in \([1, B]\) and later chunks keep size \(B\). This shifts chunk
+            boundaries and keeps neighbouring frames together, even under large viewpoint changes.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <img class="figure-img" src="static/images/Spatial_guided_attention_result.jpg" alt="Attention comparison" loading="lazy" style="margin-top: 1rem;">
+    <p class="figure-caption has-text-centered">
+      (a) Reference, (b) unstable features without guidance, (c) over-smoothed \(Q^rK^{r\top}\) guidance,
+      (d) our self-self \(Q^rQ^{r\top}\) guidance, and (e) with top-\(k\) selection.
+    </p>
+  </div>
+</section>
+
+<!-- Results -->
+<section class="section hero is-light" id="results">
+  <div class="container" style="max-width: 1120px;">
+    <h2 class="title is-3 has-text-centered section-title">Results</h2>
+    <div class="tabs is-centered is-boxed is-medium" id="exp-tabs">
+      <ul>
+        <li class="is-active" data-target="tab-comparison"><a>Comparison</a></li>
+        <li data-target="tab-downstream"><a>Downstream (Cityscapes)</a></li>
+        <li data-target="tab-sdxl"><a>SDXL</a></li>
+      </ul>
+    </div>
+
+<!-- Comparison -->
+<section class="tab-content is-active" id="tab-comparison">
+  <div class="container is-max-desktop">
+    <div class="columns is-centered has-text-centered">
+      <div class="column is-full">
+        <h3 class="title is-4">Comparison</h3>
+        <div style="display: flex; margin-top: 1rem;">
+          <div class="column"><p></p></div>
+          <div class="column"><p>Source Video</p></div>
+          <div class="column"><p>FRESCO[1]</p></div>
+          <div class="column"><p>RAVE[2]</p></div>
+          <div class="column"><p>VidToMe[3]</p></div>
+          <div class="column"><p>Ours</p></div>
+        </div>
+
+        <!-- bear -->
+        <div style="display: flex;">
+          <div class="column">
+            <div style="display: flex; height: 100%; align-items: center; justify-content: center;">
+              <p>To sketch</p>
+            </div>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/bear/source.mp4" type="video/mp4"></video>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/bear/fresco.mp4" type="video/mp4"></video>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/bear/rave.mp4" type="video/mp4"></video>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/bear/vidtome.mp4" type="video/mp4"></video>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/bear/our.mp4" type="video/mp4"></video>
+          </div>
+        </div>
+
+        <!-- blackswan -->
+        <div style="display: flex;">
+          <div class="column">
+            <div style="display: flex; height: 100%; align-items: center; justify-content: center;">
+              <p>To comic</p>
+            </div>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/blackswan/source.mp4" type="video/mp4"></video>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/blackswan/fresco.mp4" type="video/mp4"></video>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/blackswan/rave.mp4" type="video/mp4"></video>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/blackswan/vidtome.mp4" type="video/mp4"></video>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/blackswan/our.mp4" type="video/mp4"></video>
+          </div>
+        </div>
+
+        <!-- breakdance -->
+        <div style="display: flex;">
+          <div class="column">
+            <div style="display: flex; height: 100%; align-items: center; justify-content: center;">
+              <p>To ukiyo-e</p>
+            </div>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/breakdance/source.mp4" type="video/mp4"></video>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/breakdance/fresco.mp4" type="video/mp4"></video>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/breakdance/rave.mp4" type="video/mp4"></video>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/breakdance/vidtome.mp4" type="video/mp4"></video>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/breakdance/our.mp4" type="video/mp4"></video>
+          </div>
+        </div>
+
+        <!-- camel -->
+        <div style="display: flex;">
+          <div class="column">
+            <div style="display: flex; height: 100%; align-items: center; justify-content: center;">
+              <p>To charcoal</p>
+            </div>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/camel/source.mp4" type="video/mp4"></video>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/camel/fresco.mp4" type="video/mp4"></video>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/camel/rave.mp4" type="video/mp4"></video>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/camel/vidtome.mp4" type="video/mp4"></video>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/camel/our.mp4" type="video/mp4"></video>
+          </div>
+        </div>
+
+        <!-- dog -->
+        <div style="display: flex;">
+          <div class="column">
+            <div style="display: flex; height: 100%; align-items: center; justify-content: center;">
+              <p>To dalmatian</p>
+            </div>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/dog/source.mp4" type="video/mp4"></video>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/dog/fresco.mp4" type="video/mp4"></video>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/dog/rave.mp4" type="video/mp4"></video>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/dog/vidtome.mp4" type="video/mp4"></video>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/dog/our.mp4" type="video/mp4"></video>
+          </div>
+        </div>
+
+        <!-- drift-turn -->
+        <div style="display: flex;">
+          <div class="column">
+            <div style="display: flex; height: 100%; align-items: center; justify-content: center;">
+              <p>To charcoal</p>
+            </div>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/drift-turn/source.mp4" type="video/mp4"></video>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/drift-turn/fresco.mp4" type="video/mp4"></video>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/drift-turn/rave.mp4" type="video/mp4"></video>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/drift-turn/vidtome.mp4" type="video/mp4"></video>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/drift-turn/our.mp4" type="video/mp4"></video>
+          </div>
+        </div>
+
+        <!-- flamingo -->
+        <div style="display: flex;">
+          <div class="column">
+            <div style="display: flex; height: 100%; align-items: center; justify-content: center;">
+              <p>To origami</p>
+            </div>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/flamingo/source.mp4" type="video/mp4"></video>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/flamingo/fresco.mp4" type="video/mp4"></video>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/flamingo/rave.mp4" type="video/mp4"></video>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/flamingo/vidtome.mp4" type="video/mp4"></video>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/flamingo/our.mp4" type="video/mp4"></video>
+          </div>
+        </div>
+
+        <!-- carla-large_building -->
+        <div style="display: flex;">
+          <div class="column">
+            <div style="display: flex; height: 100%; align-items: center; justify-content: center;">
+              <p>Photorealistic<br>driving scene</p>
+            </div>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/carla-large_building/source.mp4" type="video/mp4"></video>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/carla-large_building/fresco.mp4" type="video/mp4"></video>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/carla-large_building/rave.mp4" type="video/mp4"></video>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/carla-large_building/vidtome.mp4" type="video/mp4"></video>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/carla-large_building/our.mp4" type="video/mp4"></video>
+          </div>
+        </div>
+
+        <!-- carla-010 -->
+        <div style="display: flex;">
+          <div class="column">
+            <div style="display: flex; height: 100%; align-items: center; justify-content: center;">
+              <p>Photorealistic<br>driving scene</p>
+            </div>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/carla-010/source.mp4" type="video/mp4"></video>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/carla-010/fresco.mp4" type="video/mp4"></video>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/carla-010/rave.mp4" type="video/mp4"></video>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/carla-010/vidtome.mp4" type="video/mp4"></video>
+          </div>
+          <div class="column">
+            <video preload="none" controls muted loop playsinline><source src="static/videos/comparison/carla-010/our.mp4" type="video/mp4"></video>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+<!-- End Comparison -->
+
+<!-- Downstream -->
+<section class="tab-content" id="tab-downstream">
+  <div class="container" style="max-width: 1120px;">
+    <div class="columns is-centered has-text-centered">
+      <div class="column is-full">
+        <h3 class="title is-4">Downstream: Label Preservation on Cityscapes</h3>
+        <p>Weather edits on real Cityscapes clips. Top row: edited videos. Bottom row: segmentation of the ground-truth-annotated frame (GT = ground truth; each method segmented by an off-the-shelf model).</p>
+        <div style="display: flex; margin-top: 1rem;"><div class="column"><p></p></div><div class="column"><p>Source</p></div><div class="column"><p>Ours</p></div><div class="column"><p>FRESCO[1]</p></div><div class="column"><p>RAVE[2]</p></div><div class="column"><p>VidToMe[3]</p></div><div class="column"><p>COVE[4]</p></div></div>
+<h3 class="title is-5" style="margin-top:1.2rem;">Sunny Day</h3>
+<!-- lindau_000058_000019 sunny -->
+<div style="display: flex;"><div class="column"><div style="display:flex;height:100%;align-items:center;justify-content:center;"><p>Sunny day</p></div></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/downstream/lindau_000058_000019__sunny/source.mp4" type="video/mp4"></video></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/downstream/lindau_000058_000019__sunny/ours.mp4" type="video/mp4"></video></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/downstream/lindau_000058_000019__sunny/fresco.mp4" type="video/mp4"></video></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/downstream/lindau_000058_000019__sunny/rave.mp4" type="video/mp4"></video></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/downstream/lindau_000058_000019__sunny/vidtome.mp4" type="video/mp4"></video></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/downstream/lindau_000058_000019__sunny/cove.mp4" type="video/mp4"></video></div></div>
+<div style="display: flex; margin-bottom: 1.2rem;"><div class="column"><img src="static/videos/downstream/lindau_000058_000019__sunny/gt.png" style="width:100%;"><p style="font-size:0.8rem;">GT</p></div><div class="column"><img src="static/videos/downstream/lindau_000058_000019__sunny/source_seg.png" style="width:100%;"></div><div class="column"><img src="static/videos/downstream/lindau_000058_000019__sunny/ours_seg.png" style="width:100%;"></div><div class="column"><img src="static/videos/downstream/lindau_000058_000019__sunny/fresco_seg.png" style="width:100%;"></div><div class="column"><img src="static/videos/downstream/lindau_000058_000019__sunny/rave_seg.png" style="width:100%;"></div><div class="column"><img src="static/videos/downstream/lindau_000058_000019__sunny/vidtome_seg.png" style="width:100%;"></div><div class="column"><img src="static/videos/downstream/lindau_000058_000019__sunny/cove_seg.png" style="width:100%;"></div></div>
+<!-- frankfurt_000001_067735 sunny -->
+<div style="display: flex;"><div class="column"><div style="display:flex;height:100%;align-items:center;justify-content:center;"><p>Sunny day</p></div></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/downstream/frankfurt_000001_067735__sunny/source.mp4" type="video/mp4"></video></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/downstream/frankfurt_000001_067735__sunny/ours.mp4" type="video/mp4"></video></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/downstream/frankfurt_000001_067735__sunny/fresco.mp4" type="video/mp4"></video></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/downstream/frankfurt_000001_067735__sunny/rave.mp4" type="video/mp4"></video></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/downstream/frankfurt_000001_067735__sunny/vidtome.mp4" type="video/mp4"></video></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/downstream/frankfurt_000001_067735__sunny/cove.mp4" type="video/mp4"></video></div></div>
+<div style="display: flex; margin-bottom: 1.2rem;"><div class="column"><img src="static/videos/downstream/frankfurt_000001_067735__sunny/gt.png" style="width:100%;"><p style="font-size:0.8rem;">GT</p></div><div class="column"><img src="static/videos/downstream/frankfurt_000001_067735__sunny/source_seg.png" style="width:100%;"></div><div class="column"><img src="static/videos/downstream/frankfurt_000001_067735__sunny/ours_seg.png" style="width:100%;"></div><div class="column"><img src="static/videos/downstream/frankfurt_000001_067735__sunny/fresco_seg.png" style="width:100%;"></div><div class="column"><img src="static/videos/downstream/frankfurt_000001_067735__sunny/rave_seg.png" style="width:100%;"></div><div class="column"><img src="static/videos/downstream/frankfurt_000001_067735__sunny/vidtome_seg.png" style="width:100%;"></div><div class="column"><img src="static/videos/downstream/frankfurt_000001_067735__sunny/cove_seg.png" style="width:100%;"></div></div>
+<!-- munster_000043_000019 sunny -->
+<div style="display: flex;"><div class="column"><div style="display:flex;height:100%;align-items:center;justify-content:center;"><p>Sunny day</p></div></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/downstream/munster_000043_000019__sunny/source.mp4" type="video/mp4"></video></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/downstream/munster_000043_000019__sunny/ours.mp4" type="video/mp4"></video></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/downstream/munster_000043_000019__sunny/fresco.mp4" type="video/mp4"></video></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/downstream/munster_000043_000019__sunny/rave.mp4" type="video/mp4"></video></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/downstream/munster_000043_000019__sunny/vidtome.mp4" type="video/mp4"></video></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/downstream/munster_000043_000019__sunny/cove.mp4" type="video/mp4"></video></div></div>
+<div style="display: flex; margin-bottom: 1.2rem;"><div class="column"><img src="static/videos/downstream/munster_000043_000019__sunny/gt.png" style="width:100%;"><p style="font-size:0.8rem;">GT</p></div><div class="column"><img src="static/videos/downstream/munster_000043_000019__sunny/source_seg.png" style="width:100%;"></div><div class="column"><img src="static/videos/downstream/munster_000043_000019__sunny/ours_seg.png" style="width:100%;"></div><div class="column"><img src="static/videos/downstream/munster_000043_000019__sunny/fresco_seg.png" style="width:100%;"></div><div class="column"><img src="static/videos/downstream/munster_000043_000019__sunny/rave_seg.png" style="width:100%;"></div><div class="column"><img src="static/videos/downstream/munster_000043_000019__sunny/vidtome_seg.png" style="width:100%;"></div><div class="column"><img src="static/videos/downstream/munster_000043_000019__sunny/cove_seg.png" style="width:100%;"></div></div>
+<h3 class="title is-5" style="margin-top:1.2rem;">Rainy Day</h3>
+<!-- frankfurt_000000_000294 rain -->
+<div style="display: flex;"><div class="column"><div style="display:flex;height:100%;align-items:center;justify-content:center;"><p>Rainy day</p></div></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/downstream/frankfurt_000000_000294__rain/source.mp4" type="video/mp4"></video></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/downstream/frankfurt_000000_000294__rain/ours.mp4" type="video/mp4"></video></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/downstream/frankfurt_000000_000294__rain/fresco.mp4" type="video/mp4"></video></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/downstream/frankfurt_000000_000294__rain/rave.mp4" type="video/mp4"></video></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/downstream/frankfurt_000000_000294__rain/vidtome.mp4" type="video/mp4"></video></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/downstream/frankfurt_000000_000294__rain/cove.mp4" type="video/mp4"></video></div></div>
+<div style="display: flex; margin-bottom: 1.2rem;"><div class="column"><img src="static/videos/downstream/frankfurt_000000_000294__rain/gt.png" style="width:100%;"><p style="font-size:0.8rem;">GT</p></div><div class="column"><img src="static/videos/downstream/frankfurt_000000_000294__rain/source_seg.png" style="width:100%;"></div><div class="column"><img src="static/videos/downstream/frankfurt_000000_000294__rain/ours_seg.png" style="width:100%;"></div><div class="column"><img src="static/videos/downstream/frankfurt_000000_000294__rain/fresco_seg.png" style="width:100%;"></div><div class="column"><img src="static/videos/downstream/frankfurt_000000_000294__rain/rave_seg.png" style="width:100%;"></div><div class="column"><img src="static/videos/downstream/frankfurt_000000_000294__rain/vidtome_seg.png" style="width:100%;"></div><div class="column"><img src="static/videos/downstream/frankfurt_000000_000294__rain/cove_seg.png" style="width:100%;"></div></div>
+<!-- munster_000086_000019 rain -->
+<div style="display: flex;"><div class="column"><div style="display:flex;height:100%;align-items:center;justify-content:center;"><p>Rainy day</p></div></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/downstream/munster_000086_000019__rain/source.mp4" type="video/mp4"></video></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/downstream/munster_000086_000019__rain/ours.mp4" type="video/mp4"></video></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/downstream/munster_000086_000019__rain/fresco.mp4" type="video/mp4"></video></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/downstream/munster_000086_000019__rain/rave.mp4" type="video/mp4"></video></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/downstream/munster_000086_000019__rain/vidtome.mp4" type="video/mp4"></video></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/downstream/munster_000086_000019__rain/cove.mp4" type="video/mp4"></video></div></div>
+<div style="display: flex; margin-bottom: 1.2rem;"><div class="column"><img src="static/videos/downstream/munster_000086_000019__rain/gt.png" style="width:100%;"><p style="font-size:0.8rem;">GT</p></div><div class="column"><img src="static/videos/downstream/munster_000086_000019__rain/source_seg.png" style="width:100%;"></div><div class="column"><img src="static/videos/downstream/munster_000086_000019__rain/ours_seg.png" style="width:100%;"></div><div class="column"><img src="static/videos/downstream/munster_000086_000019__rain/fresco_seg.png" style="width:100%;"></div><div class="column"><img src="static/videos/downstream/munster_000086_000019__rain/rave_seg.png" style="width:100%;"></div><div class="column"><img src="static/videos/downstream/munster_000086_000019__rain/vidtome_seg.png" style="width:100%;"></div><div class="column"><img src="static/videos/downstream/munster_000086_000019__rain/cove_seg.png" style="width:100%;"></div></div>
+<!-- lindau_000029_000019 rain -->
+<div style="display: flex;"><div class="column"><div style="display:flex;height:100%;align-items:center;justify-content:center;"><p>Rainy day</p></div></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/downstream/lindau_000029_000019__rain/source.mp4" type="video/mp4"></video></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/downstream/lindau_000029_000019__rain/ours.mp4" type="video/mp4"></video></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/downstream/lindau_000029_000019__rain/fresco.mp4" type="video/mp4"></video></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/downstream/lindau_000029_000019__rain/rave.mp4" type="video/mp4"></video></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/downstream/lindau_000029_000019__rain/vidtome.mp4" type="video/mp4"></video></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/downstream/lindau_000029_000019__rain/cove.mp4" type="video/mp4"></video></div></div>
+<div style="display: flex; margin-bottom: 1.2rem;"><div class="column"><img src="static/videos/downstream/lindau_000029_000019__rain/gt.png" style="width:100%;"><p style="font-size:0.8rem;">GT</p></div><div class="column"><img src="static/videos/downstream/lindau_000029_000019__rain/source_seg.png" style="width:100%;"></div><div class="column"><img src="static/videos/downstream/lindau_000029_000019__rain/ours_seg.png" style="width:100%;"></div><div class="column"><img src="static/videos/downstream/lindau_000029_000019__rain/fresco_seg.png" style="width:100%;"></div><div class="column"><img src="static/videos/downstream/lindau_000029_000019__rain/rave_seg.png" style="width:100%;"></div><div class="column"><img src="static/videos/downstream/lindau_000029_000019__rain/vidtome_seg.png" style="width:100%;"></div><div class="column"><img src="static/videos/downstream/lindau_000029_000019__rain/cove_seg.png" style="width:100%;"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- End Downstream -->
+
+<!-- SDXL -->
+<section class="tab-content" id="tab-sdxl">
+  <div class="container is-max-desktop">
+    <div class="columns is-centered has-text-centered">
+      <div class="column is-full">
+        <h3 class="title is-4">Backbone Generality: SDXL</h3>
+        <p>Our modules ported to SDXL, on DAVIS style edits and CARLA weather edits. We show the source, the SDXL baseline, and our full model.</p>
+        <div style="display: flex; margin-top: 1rem;"><div class="column"><p></p></div><div class="column"><p>Source</p></div><div class="column"><p>SDXL Baseline</p></div><div class="column"><p>SDXL Full (Ours)</p></div></div>
+<!-- bear_clay -->
+<div style="display: flex; margin-bottom: 0.6rem;"><div class="column"><div style="display:flex;height:100%;align-items:center;justify-content:center;"><p>To clay</p></div></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/sdxl/bear_clay/source.mp4" type="video/mp4"></video></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/sdxl/bear_clay/baseline.mp4" type="video/mp4"></video></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/sdxl/bear_clay/full.mp4" type="video/mp4"></video></div></div>
+<!-- car-turn_lego -->
+<div style="display: flex; margin-bottom: 0.6rem;"><div class="column"><div style="display:flex;height:100%;align-items:center;justify-content:center;"><p>To lego</p></div></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/sdxl/car-turn_lego/source.mp4" type="video/mp4"></video></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/sdxl/car-turn_lego/baseline.mp4" type="video/mp4"></video></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/sdxl/car-turn_lego/full.mp4" type="video/mp4"></video></div></div>
+<!-- dog_lineart -->
+<div style="display: flex; margin-bottom: 0.6rem;"><div class="column"><div style="display:flex;height:100%;align-items:center;justify-content:center;"><p>To line art</p></div></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/sdxl/dog_lineart/source.mp4" type="video/mp4"></video></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/sdxl/dog_lineart/baseline.mp4" type="video/mp4"></video></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/sdxl/dog_lineart/full.mp4" type="video/mp4"></video></div></div>
+<!-- drift-turn_render3d -->
+<div style="display: flex; margin-bottom: 0.6rem;"><div class="column"><div style="display:flex;height:100%;align-items:center;justify-content:center;"><p>To 3D render</p></div></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/sdxl/drift-turn_render3d/source.mp4" type="video/mp4"></video></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/sdxl/drift-turn_render3d/baseline.mp4" type="video/mp4"></video></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/sdxl/drift-turn_render3d/full.mp4" type="video/mp4"></video></div></div>
+<!-- libby_sticker -->
+<div style="display: flex; margin-bottom: 0.6rem;"><div class="column"><div style="display:flex;height:100%;align-items:center;justify-content:center;"><p>To sticker</p></div></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/sdxl/libby_sticker/source.mp4" type="video/mp4"></video></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/sdxl/libby_sticker/baseline.mp4" type="video/mp4"></video></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/sdxl/libby_sticker/full.mp4" type="video/mp4"></video></div></div>
+<!-- car_move_fog -->
+<div style="display: flex; margin-bottom: 0.6rem;"><div class="column"><div style="display:flex;height:100%;align-items:center;justify-content:center;"><p>To foggy weather</p></div></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/sdxl/car_move_fog/source.mp4" type="video/mp4"></video></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/sdxl/car_move_fog/baseline.mp4" type="video/mp4"></video></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/sdxl/car_move_fog/full.mp4" type="video/mp4"></video></div></div>
+<!-- data_004_night -->
+<div style="display: flex; margin-bottom: 0.6rem;"><div class="column"><div style="display:flex;height:100%;align-items:center;justify-content:center;"><p>To night</p></div></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/sdxl/data_004_night/source.mp4" type="video/mp4"></video></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/sdxl/data_004_night/baseline.mp4" type="video/mp4"></video></div><div class="column"><video preload="none" controls muted loop playsinline><source src="static/videos/sdxl/data_004_night/full.mp4" type="video/mp4"></video></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- End SDXL -->
+  </div>
+</section>
+
+<!-- BibTeX -->
+<section class="section" id="bibtex">
+  <div class="container is-max-desktop">
+    <h2 class="title is-3 has-text-centered section-title">BibTeX</h2>
+    <pre class="bibtex"><code>@inproceedings{lu2027robust,
+  title     = {Robust Zero-shot Video Editing via Relevant Spatial Guidance},
+  author    = {Lu, Ren-Jie and Chen, Zong-Yi and Yao, Chih-Yuan and Chu, Hung-Kuo},
+  booktitle = {Proceedings of the IEEE/CVF Winter Conference on Applications of Computer Vision (WACV)},
+  year      = {2027}
+}</code></pre>
+  </div>
+</section>
+
+<!-- References -->
+<section class="hero is-small">
+  <div class="hero-body">
+    <div class="container is-max-desktop">
+      <div class="columns is-centered has-text-centered">
+        <div class="column custom-width">
+          <div class="content has-text-justified">
+            <p>
+              [1] S. Yang, Y. Zhou, Z. Liu, and C. C. Loy, "Fresco: Spatial-temporal correspondence for zero-shot video translation," in CVPR, 2024.
+            </p>
+            <p>
+              [2] O. Kara, B. Kurtkaya, H. Yesiltepe, J. M. Rehg, and P. Yanardag, "Rave: Randomized noise shuffling for fast and consistent video editing with diffusion models," in CVPR, 2024.
+            </p>
+            <p>
+              [3] X. Li, C. Ma, X. Yang, and M.-H. Yang, "Vidtome: Video token merging for zero-shot video editing," in CVPR, 2024.
+            </p>
+            <p>
+              [4] J. Wang, Y. Ma, J. Guo, Y. Xiao, G. Huang, and X. Li, "COVE: Unleashing the diffusion feature correspondence for consistent video editing," in NeurIPS, 2024.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- End References -->
+
+</main>
+
+<footer class="footer">
+  <div class="container">
+    <div class="content has-text-centered is-size-7">
+      <p>
+        This page was built using the
+        <a href="https://github.com/eliahuhorwitz/Academic-project-page-template" target="_blank" rel="noopener">Academic Project Page Template</a>,
+        adopted from the <a href="https://nerfies.github.io" target="_blank" rel="noopener">Nerfies</a> project page.
+      </p>
+    </div>
+  </div>
+</footer>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var tabs = document.querySelectorAll("#exp-tabs li");
+  var contents = document.querySelectorAll(".tab-content");
+  var visible = new Set();
+
+  // play a result video only while its tab is active and it is on screen
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      var v = e.target;
+      if (e.isIntersecting) { visible.add(v); } else { visible.delete(v); }
+      sync(v);
+    });
+  }, { rootMargin: "200px 0px" });
+
+  function sync(v) {
+    var on = visible.has(v) && v.closest(".tab-content").classList.contains("is-active");
+    if (on) { v.play().catch(function () {}); } else { v.pause(); }
+  }
+
+  document.querySelectorAll(".tab-content video").forEach(function (v) { io.observe(v); });
+
+  function activate(target) {
+    tabs.forEach(function (t) { t.classList.toggle("is-active", t.dataset.target === target); });
+    contents.forEach(function (c) { c.classList.toggle("is-active", c.id === target); });
+    document.querySelectorAll(".tab-content video").forEach(sync);
+  }
+  tabs.forEach(function (t) { t.addEventListener("click", function () { activate(t.dataset.target); }); });
+  activate("tab-comparison");
+});
+</script>
+</body>
+</html>
